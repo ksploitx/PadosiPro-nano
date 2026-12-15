@@ -17,6 +17,8 @@ For a deeper dive into the system's architecture, design decisions, and system f
 - **[High-Level Design (HLD)](docs/HLD.md)** - System architecture, sequence diagrams, and high-level flows.
 - **[Low-Level Design (LLD)](docs/LLD.md)** - Component-level details, database schemas, and API specifications.
 - **[Design Decisions](DESIGN.md)** - Technology stack, key decisions, testing strategies, and known trade-offs.
+- **[Roadmap](docs/ROADMAP.md)** - Phase-by-phase build milestones and completion criteria.
+- **[Mobile App Guide](mobile/README.md)** - Flutter app structure, environment setup, and build notes.
 
 ---
 
@@ -51,7 +53,20 @@ docker compose exec api python -m app.seed
 ### 🔗 Useful Links
 
 - **API (Swagger UI):** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Health Check:** [http://localhost:8000/health](http://localhost:8000/health)
 - **Mailpit (OTP Emails):** [http://localhost:8025](http://localhost:8025)
+
+### ⚙️ Environment Variables
+
+`backend/.env.example` provides local defaults (`backend/app/config.py` also defines defaults for local execution):
+
+| Variable | Description | Default (`config.py`) |
+|---|---|---|
+| `DATABASE_URL` | Async SQLite connection string | `sqlite+aiosqlite:///./padosipro.db` |
+| `REDIS_URL` | Redis URL for OTP resend cooldowns | `redis://localhost:6379/0` |
+| `JWT_SECRET` | Secret key used to sign JWT tokens | `supersecretjwtkey` |
+| `SMTP_HOST` | SMTP hostname (`mailpit` in Docker Compose) | `localhost` |
+| `SMTP_PORT` | SMTP port | `1025` |
 
 ---
 
@@ -94,3 +109,16 @@ To build the Android application package (APK) for production:
    ```
 5. The generated APK will be located at:
    `build/app/outputs/flutter-apk/app-release.apk`
+
+---
+
+## 🧪 Running Tests
+
+- **Backend unit tests** (from `backend/`):
+  ```bash
+  pytest
+  ```
+- **Mobile widget tests** (from `mobile/`):
+  ```bash
+  flutter test
+  ```
