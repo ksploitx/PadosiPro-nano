@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../services/profile_service.dart';
 import '../services/api_client.dart';
 import '../theme.dart';
+import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'tab_shell.dart';
 
@@ -14,6 +15,7 @@ import 'tab_shell.dart';
 ///   GET /profile
 ///     → 404  : no profile yet  → Profile screen
 ///     → 200  : profile exists  → Phase 6 home (placeholder HomeScreen for now)
+///     → 401  : invalid/expired token → logout & Login screen
 ///
 /// Phase 5 logic: this is the real routing gate. We do the network call here
 /// so that if the user closed the app mid-onboarding we still recover to
@@ -27,6 +29,8 @@ class HomeGate extends StatefulWidget {
 }
 
 class _HomeGateState extends State<HomeGate> {
+  String? _errorMessage;
+
   @override
   void initState() {
     super.initState();
@@ -35,6 +39,10 @@ class _HomeGateState extends State<HomeGate> {
   }
 
   Future<void> _route() async {
+    if (mounted && _errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
+
     final appState = context.read<AppState>();
     final service = ProfileService(appState.apiClient);
 
@@ -48,15 +56,29 @@ class _HomeGateState extends State<HomeGate> {
         // No profile yet → create profile
         if (!mounted) return;
         Navigator.pushReplacementNamed(context, ProfileScreen.routeName);
-      } else {
-        // Auth or network issue — retry handled by showing a re-login button
+      } else if (e.statusCode == 401) {
+        // Stored token is expired or invalid → clear session and re-login
+        await appState.logout();
         if (!mounted) return;
+        _showError('Session expired. Please log in again.');
+        Navigator.pushReplacementNamed(context, LoginScreen.routeName);
+      } else {
+        if (!mounted) return;
+        setState(() => _errorMessage = e.message);
         _showError(e.message);
       }
     } catch (_) {
       if (!mounted) return;
-      _showError('Network error. Please try again.');
+      const msg = 'Network error. Please try again.';
+      setState(() => _errorMessage = msg);
+      _showError(msg);
     }
+  }
+
+  Future<void> _backToLogin() async {
+    await context.read<AppState>().logout();
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, LoginScreen.routeName);
   }
 
   void _showError(String msg) {
@@ -67,11 +89,35 @@ class _HomeGateState extends State<HomeGate> {
 
   @override
   Widget build(BuildContext context) {
-    // Splash while we wait for GET /profile to resolve.
-    return const Scaffold(
+    final error = _errorMessage;
+    return Scaffold(
       backgroundColor: AppColors.background,
       body: Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+        child: error == null
+            ? const CircularProgressIndicator(color: AppColors.primary)
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _route,
+                      child: const Text('Retry'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _backToLogin,
+                      child: const Text('Back to Login'),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }
