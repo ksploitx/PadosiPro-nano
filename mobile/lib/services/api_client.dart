@@ -25,8 +25,8 @@ class ApiClient {
   //   Use the Mac's LAN IP (not 10.0.2.2 which is emulator-only).
   //   Find it with:  ipconfig getifaddr en0
   //
-  // static const String baseUrl = 'http://192.168.1.2:8000';
-  static const String baseUrl = 'http://10.0.2.2:8000';
+  // static const String baseUrl = 'http://10.0.2.2:8000'; // Android emulator only
+  static const String baseUrl = 'http://192.168.1.4:8000';
   String? _token;
 
   /// Update the stored Bearer token (call after login/verify-otp).
